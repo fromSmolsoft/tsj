@@ -1,6 +1,41 @@
 #!/usr/bin/env bash
 set -euo pipefail
-CONFIG_FILE="${1:-config.json}"
+
+# --help|-h
+usage() {
+    cat <<EOF
+Usage: $(basename "$0") [OPTIONS] [CONFIG_FILE]
+
+Manage a tmux session based on a JSON configuration.
+
+Arguments:
+  CONFIG_FILE         Path to JSON config file (default: config.json)
+
+Options:
+  -h, --help          Show this help message and exit
+EOF
+}
+
+parse_args() {
+    CONFIG_FILE="config.json"
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+        -h | --help)
+            usage
+            exit 0
+            ;;
+        -*)
+            echo "Unknown option: $1" >&2
+            usage
+            exit 1
+            ;;
+        *)
+            CONFIG_FILE="$1"
+            shift
+            ;;
+        esac
+    done
+}
 
 # JSON extractors
 SESSION_NAME() { jq -r '.session.name // "default"' "$CONFIG_FILE"; }
@@ -100,6 +135,9 @@ process_panes() {
 }
 
 main() {
+
+    parse_args "$@"
+
     [[ -f $CONFIG_FILE ]] || {
         echo "Missing $CONFIG_FILE"
         exit 1
