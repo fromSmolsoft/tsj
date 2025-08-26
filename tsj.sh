@@ -65,7 +65,8 @@ process_windows() {
     for i in "${!WINS[@]}"; do
         local win_idx=$((BASE_INDEX + i))
         local win_json=${WINS[i]}
-        local layout=$(jq -r '.layout // empty' <<<"$win_json")
+        local layout
+        layout=$(jq -r '.layout // empty' <<<"$win_json")
 
         if ((i > 0)); then
             tmux new-window -t "$session:$win_idx" -n "$(jq -r '.name' <<<"$win_json")"
