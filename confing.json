@@ -5,83 +5,34 @@
   },
   "windows": [
     {
-      "name": "main_window",
+      "name": "main",
       "focus_pane": "main",
       "panes": [
         {
           "id": "main",
-          "commands": [
-            "echo 'main panel w1p1'",
-            "echo 'no layout'",
-            "echo focused"
-          ]
+          "commands": ["clear", "pwd"]
         },
         {
           "id": "terminal",
           "split": "horizontal",
           "size": "16%",
-          "commands": ["echo 'terminal panel w1p2'", "echo 'split h16%' "]
+          "commands": ["clear"]
         }
       ]
     },
     {
       "name": "w2",
-      "focus_pane": "w2p1",
-      "layout": "main-horizontal",
+      "focus_pane": "main",
       "panes": [
         {
-          "id": "w2p1",
-          "commands": [
-            "echo 'main panel w2p1'",
-            "echo 'main-horizontal'",
-            "echo focused"
-          ]
+          "id": "main",
+          "commands": ["clear", "pwd"]
         },
         {
           "id": "w2p2",
           "split": "horizontal",
-          "size": "60%",
-          "commands": ["echo 'main panel w2p2'", "echo 'split h60%' "]
-        },
-        {
-          "id": "w2p3",
-          "split": "horizontal",
-          "size": "30%",
-          "commands": ["echo 'terminal panel w2p3'", "echo 'split h30%' "]
-        }
-      ]
-    },
-    {
-      "name": "w3",
-      "focus_pane": "w3p1",
-      "layout": "main-vertical",
-      "panes": [
-        {
-          "id": "w3p1",
-          "commands": ["echo 'w3p1'", "echo focused"]
-        },
-        {
-          "id": "terminal",
-          "split": "horizontal",
           "size": "16%",
-          "commands": ["echo 'w3p2'", "echo main-vertical", "split h16%"]
-        }
-      ]
-    },
-    {
-      "name": "w4",
-      "focus_pane": "w4p1",
-      "layout": "d71c,140x57,0,0[140x47,0,0,73,140x9,0,48,74]",
-      "panes": [
-        {
-          "id": "w4p1",
-          "commands": ["echo 'w4p1'", "echo 'custom layout'", "echo focused"]
-        },
-        {
-          "id": "terminal",
-          "split": "horizontal",
-          "size": "16%",
-          "commands": ["echo 'w4p2'", "echo 'custom layout'"]
+          "commands": ["echo text"]
         }
       ]
     }
