@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+set -euo pipefail
+CONFIG_FILE="${1:-config.json}"
+
+# JSON extractors
+SESSION_NAME() { jq -r '.session.name // "default"' "$CONFIG_FILE"; }
+FIRST_WINDOW() { jq -r '.windows[0].name' "$CONFIG_FILE"; }
+FOCUS_WIN() { jq -r '.session.focus_win // empty' "$CONFIG_FILE"; }
+
+BASE_INDEX=0
+PANE_BASE_INDEX=0
+
+create_or_attach() {
+    local s=$1 first_win=$2
+    if tmux has-session -t "$s" 2>/dev/null; then
+        tmux attach-session -t "$s"
+        exit 0
+    fi
+    tmux new-session -d -s "$s" -n "$first_win"
+}
+
+fetch_base_indices() {
+    BASE_INDEX=$(tmux show-option -gv base-index)
+    PANE_BASE_INDEX=$(tmux show-option -gv pane-base-index)
+}
+
+process_windows() {
+    local session=$1
+    mapfile -t WINS < <(jq -c '.windows[]' "$CONFIG_FILE")
+    for i in "${!WINS[@]}"; do
+        local win_idx=$((BASE_INDEX + i))
+        local win_json=${WINS[i]}
+        local layout=$(jq -r '.layout // empty' <<<"$win_json")
+
+        if ((i > 0)); then
+            tmux new-window -t "$session:$win_idx" -n "$(jq -r '.name' <<<"$win_json")"
+        else
+            tmux rename-window -t "$session:$win_idx" "$(jq -r '.name' <<<"$win_json")"
+        fi
+        process_panes "$session" "$win_idx" "$win_json" "$layout"
+    done
+
+    # focus window logic...
+}
+
+process_panes() {
+    local session=$1 win_idx=$2 win_json=$3 layout=$4
+
+    mapfile -t PANES < <(jq -c '.panes[]' <<<"$win_json")
+
+    local is_custom=false
+    case $layout in
+    "" | main-horizontal | main-vertical | tiled | even-horizontal | even-vertical) ;;
+    *) is_custom=true ;;
+    esac
+
+    # 1) Create/split panes
+    for j in "${!PANES[@]}"; do
+        if ((j > 0)); then
+            if [[ $is_custom == true ]]; then
+                tmux split-window -t "$session:$win_idx"
+            else
+                split=$(jq -r '.split // empty' <<<"${PANES[j]}")
+                size=$(jq -r '.size // "50%"' <<<"${PANES[j]}")
+                case $split in
+                horizontal | h) tmux split-window -t "$session:$win_idx" -v -p "${size%\%}" ;;
+                vertical | v) tmux split-window -t "$session:$win_idx" -h -p "${size%\%}" ;;
+                esac
+            fi
+        fi
+    done
+
+    # 2) Apply layout (named or custom)
+    if [[ -n $layout ]]; then
+        tmux select-layout -t "$session:$win_idx" "$layout"
+    fi
+
+    # 3) Send commands to every pane
+    for j in "${!PANES[@]}"; do
+        target="$session:$win_idx.$((PANE_BASE_INDEX + j))"
+        mapfile -t CMDS < <(jq -r '.commands[]?' <<<"${PANES[j]}")
+        for cmd in "${CMDS[@]}"; do
+            tmux send-keys -t "$target" "$cmd" C-m
+        done
+    done
+
+    # 4) Finally, focus the requested pane (or first by default)
+    focus=$(jq -r '.focus_pane // empty' <<<"$win_json")
+    if [[ -n $focus ]]; then
+        for j in "${!PANES[@]}"; do
+            if [[ $(jq -r '.id' <<<"${PANES[j]}") == "$focus" ]]; then
+                tmux select-pane -t "$session:$win_idx.$((PANE_BASE_INDEX + j))"
+                break
+            fi
+        done
+    else
+        # default first pane
+        tmux select-pane -t "$session:$win_idx.$PANE_BASE_INDEX"
+    fi
+}
+
+main() {
+    [[ -f $CONFIG_FILE ]] || {
+        echo "Missing $CONFIG_FILE"
+        exit 1
+    }
+    jq empty "$CONFIG_FILE" 2>/dev/null || {
+        echo "Invalid JSON"
+        exit 1
+    }
+
+    local s first
+    s=$(SESSION_NAME)
+    first=$(FIRST_WINDOW)
+
+    create_or_attach "$s" "$first"
+    fetch_base_indices
+    process_windows "$s"
+    tmux attach-session -t "$s"
+}
+
+main "$@"
