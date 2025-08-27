@@ -12,6 +12,7 @@ tmux-session-json or tsj is a simple Bash script that automates tmux session cre
 - [x] Index support: respects your tmux base-index and pane-base-index
 - [x] Secure: uses jq here-strings and mapfile to avoid injection
 - [ ] Help & usage: --help/-h flags and input validation
+- [ ] Create default config in project (session) root
 
 ## Installation
 
