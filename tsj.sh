@@ -9,7 +9,7 @@ Usage: $(basename "$0") [OPTIONS] [CONFIG_FILE]
 Manage a tmux session based on a JSON configuration.
 
 Arguments:
-  CONFIG_FILE         Path to JSON config file (default: config.json)
+  CONFIG_FILE         Path to JSON config file (default: tsj.json)
 
 Options:
   -h, --help          Show this help message and exit
@@ -17,7 +17,7 @@ EOF
 }
 
 parse_args() {
-    CONFIG_FILE="config.json"
+    CONFIG_FILE="tsj.json"
     while [[ $# -gt 0 ]]; do
         case "$1" in
         -h | --help)
