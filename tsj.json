@@ -10,13 +10,13 @@
       "panes": [
         {
           "id": "main",
-          "commands": ["clear", "pwd"]
+          "commands": ["clear", "git fetch", "git status"]
         },
         {
           "id": "terminal",
           "split": "horizontal",
           "size": "16%",
-          "commands": ["clear"]
+          "commands": ["clear", "pwd"]
         }
       ]
     },
@@ -32,7 +32,7 @@
           "id": "w2p2",
           "split": "horizontal",
           "size": "16%",
-          "commands": ["echo text"]
+          "commands": ["echo", "pwd"]
         }
       ]
     }
