@@ -16,8 +16,52 @@ Options:
 EOF
 }
 
+CONF_FILE_NAME='tsj.json'
+
+CONFIG_FILE='
+{
+  "session": {
+    "name": "MySession",
+    "focus_win": "main"
+  },
+  "windows": [
+    {
+      "name": "main",
+      "focus_pane": "main",
+      "panes": [
+        {
+          "id": "main",
+          "commands": ["clear", "pwd"]
+        },
+        {
+          "id": "terminal",
+          "split": "horizontal",
+          "size": "16%",
+          "commands": ["clear", "pwd"]
+        }
+      ]
+    },
+    {
+      "name": "w2",
+      "focus_pane": "main",
+      "panes": [
+        {
+          "id": "main",
+          "commands": ["clear", "pwd"]
+        },
+        {
+          "id": "w2p2",
+          "split": "horizontal",
+          "size": "16%",
+          "commands": ["echo", "pwd"]
+        }
+      ]
+    }
+  ]
+}'
+
 parse_args() {
-    CONFIG_FILE="tsj.json"
+    CONFIG_FILE="$CONF_FILE_NAME"
     while [[ $# -gt 0 ]]; do
         case "$1" in
         -h | --help)
@@ -35,6 +79,99 @@ parse_args() {
             ;;
         esac
     done
+}
+
+find_config_file() {
+    local config_file="$1"
+
+    # If explicitly specified, use that
+    [[ -n "$config_file" && "$config_file" != "$CONF_FILE_NAME" ]] && {
+        [[ -f "$config_file" ]] && {
+            echo "$config_file"
+            return 0
+        }
+        echo "Specified config file not found: $config_file" >&2
+        return 1
+    }
+
+    # Current directory (for project-specific usage)
+    [[ -f "./$CONF_FILE_NAME" ]] && {
+        echo "./$CONF_FILE_NAME"
+        return 0
+    }
+
+    # XDG user config directory
+    local xdg_config="${XDG_CONFIG_HOME:-$HOME/.config}/tsj/$CONF_FILE_NAME"
+    [[ -f "$xdg_config" ]] && {
+        echo "$xdg_config"
+        return 0
+    }
+
+    # XDG system config directory
+    local sys_config="/etc/xdg/tsj/$CONF_FILE_NAME"
+    [[ -f "$sys_config" ]] && {
+        echo "$sys_config"
+        return 0
+    }
+
+    return 1
+}
+
+create_default_config() {
+    local config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/tsj"
+    local config_file="$config_dir/$CONF_FILE_NAME"
+
+    [[ -f "$config_file" ]] && return 0
+
+    mkdir -p "$config_dir" || {
+        echo "Failed to create config directory: $config_dir" >&2
+        return 1
+    }
+
+    cat >"$config_file" <<'EOF'
+{
+  "session": {
+    "name": "MySession",
+    "focus_win": "main"
+  },
+  "windows": [
+    {
+      "name": "main",
+      "focus_pane": "main",
+      "panes": [
+        {
+          "id": "main",
+          "commands": ["clear", "pwd"]
+        },
+        {
+          "id": "terminal",
+          "split": "horizontal",
+          "size": "16%",
+          "commands": ["clear", "pwd"]
+        }
+      ]
+    },
+    {
+      "name": "w2",
+      "focus_pane": "main",
+      "panes": [
+        {
+          "id": "main",
+          "commands": ["clear", "pwd"]
+        },
+        {
+          "id": "w2p2",
+          "split": "horizontal",
+          "size": "16%",
+          "commands": ["echo", "pwd"]
+        }
+      ]
+    }
+  ]
+}
+EOF
+
+    echo "Created default config: $config_file" >&2
 }
 
 # JSON extractors
