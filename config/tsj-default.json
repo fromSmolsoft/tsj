@@ -1,0 +1,40 @@
+{
+  "session": {
+    "name": "MySession",
+    "focus_win": "main"
+  },
+  "windows": [
+    {
+      "name": "main",
+      "focus_pane": "main",
+      "panes": [
+        {
+          "id": "main",
+          "commands": ["clear", "pwd"]
+        },
+        {
+          "id": "terminal",
+          "split": "horizontal",
+          "size": "16%",
+          "commands": ["clear", "pwd"]
+        }
+      ]
+    },
+    {
+      "name": "w2",
+      "focus_pane": "main",
+      "panes": [
+        {
+          "id": "main",
+          "commands": ["clear", "pwd"]
+        },
+        {
+          "id": "w2p2",
+          "split": "horizontal",
+          "size": "16%",
+          "commands": ["echo", "pwd"]
+        }
+      ]
+    }
+  ]
+}
