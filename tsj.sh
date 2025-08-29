@@ -18,54 +18,17 @@ EOF
 
 CONF_FILE_NAME='tsj.json'
 
-CONFIG_FILE='
-{
-  "session": {
-    "name": "MySession",
-    "focus_win": "main"
-  },
-  "windows": [
-    {
-      "name": "main",
-      "focus_pane": "main",
-      "panes": [
-        {
-          "id": "main",
-          "commands": ["clear", "pwd"]
-        },
-        {
-          "id": "terminal",
-          "split": "horizontal",
-          "size": "16%",
-          "commands": ["clear", "pwd"]
-        }
-      ]
-    },
-    {
-      "name": "w2",
-      "focus_pane": "main",
-      "panes": [
-        {
-          "id": "main",
-          "commands": ["clear", "pwd"]
-        },
-        {
-          "id": "w2p2",
-          "split": "horizontal",
-          "size": "16%",
-          "commands": ["echo", "pwd"]
-        }
-      ]
-    }
-  ]
-}'
-
 parse_args() {
-    CONFIG_FILE="$CONF_FILE_NAME"
+    CONFIG_FILE=""
+
     while [[ $# -gt 0 ]]; do
         case "$1" in
         -h | --help)
             usage
+            exit 0
+            ;;
+        --init)
+            create_default_config
             exit 0
             ;;
         -*)
@@ -79,12 +42,18 @@ parse_args() {
             ;;
         esac
     done
+
+    # Find config file using hierarchy
+    if ! CONFIG_FILE=$(find_config_file "$CONF_FILE_NAME"); then
+        echo "No config file found. Run with --init to create default." >&2
+        exit 1
+    fi
 }
 
 find_config_file() {
     local config_file="$1"
 
-    # If explicitly specified, use that
+    # If explicitly specified via command line argument
     [[ -n "$config_file" && "$config_file" != "$CONF_FILE_NAME" ]] && {
         [[ -f "$config_file" ]] && {
             echo "$config_file"
@@ -94,20 +63,20 @@ find_config_file() {
         return 1
     }
 
-    # Current directory (for project-specific usage)
+    # if in current directory (for project-specific usage)
     [[ -f "./$CONF_FILE_NAME" ]] && {
         echo "./$CONF_FILE_NAME"
         return 0
     }
 
-    # XDG user config directory
+    # if in XDG user config directory
     local xdg_config="${XDG_CONFIG_HOME:-$HOME/.config}/tsj/$CONF_FILE_NAME"
     [[ -f "$xdg_config" ]] && {
         echo "$xdg_config"
         return 0
     }
 
-    # XDG system config directory
+    # use default XDG system config directory
     local sys_config="/etc/xdg/tsj/$CONF_FILE_NAME"
     [[ -f "$sys_config" ]] && {
         echo "$sys_config"
@@ -212,8 +181,6 @@ process_windows() {
         fi
         process_panes "$session" "$win_idx" "$win_json" "$layout"
     done
-
-    # focus window logic...
 }
 
 process_panes() {
