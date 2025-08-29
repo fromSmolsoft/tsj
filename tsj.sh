@@ -20,7 +20,6 @@ CONF_FILE_NAME='tsj.json'
 
 parse_args() {
     CONFIG_FILE=""
-
     while [[ $# -gt 0 ]]; do
         case "$1" in
         -h | --help)
@@ -86,61 +85,15 @@ find_config_file() {
     return 1
 }
 
+# Create default config in cwd
 create_default_config() {
-    local config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/tsj"
-    local config_file="$config_dir/$CONF_FILE_NAME"
+    local config_file
+    config_file=$(find_config_file "$CONF_FILE_NAME")
 
-    [[ -f "$config_file" ]] && return 0
-
-    mkdir -p "$config_dir" || {
-        echo "Failed to create config directory: $config_dir" >&2
-        return 1
-    }
-
-    cat >"$config_file" <<'EOF'
-{
-  "session": {
-    "name": "MySession",
-    "focus_win": "main"
-  },
-  "windows": [
-    {
-      "name": "main",
-      "focus_pane": "main",
-      "panes": [
-        {
-          "id": "main",
-          "commands": ["clear", "pwd"]
-        },
-        {
-          "id": "terminal",
-          "split": "horizontal",
-          "size": "16%",
-          "commands": ["clear", "pwd"]
-        }
-      ]
-    },
-    {
-      "name": "w2",
-      "focus_pane": "main",
-      "panes": [
-        {
-          "id": "main",
-          "commands": ["clear", "pwd"]
-        },
-        {
-          "id": "w2p2",
-          "split": "horizontal",
-          "size": "16%",
-          "commands": ["echo", "pwd"]
-        }
-      ]
-    }
-  ]
-}
-EOF
-
-    echo "Created default config: $config_file" >&2
+    # TODO: create file based on template
+    
+    printf "\nUnimplemented\n"
+    printf "\nCreated default config: %s\n" "$config_file" 
 }
 
 # JSON extractors
