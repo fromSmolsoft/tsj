@@ -4,22 +4,19 @@
 # Project configuration
 PROGRAM_NAME := tsj
 SCRIPT_SOURCE := tsj.sh
-CONFIG_SOURCE := config/tsj-default.json  # Development name
-CONFIG_TARGET := tsj.json          # Installed name
+CONFIG_SOURCE := templates/tsj-default.json
+CONFIG_TARGET := tsj.json
 VERSION := 1.0.0
-
-# Alternative: if config is in subdirectory
-# CONFIG_SOURCE := config/tsj-default.json
 
 # Installation paths following GNU standards
 PREFIX ?= /usr/local
 BINDIR := $(PREFIX)/bin
-SYSCONFDIR := /etc
+SYSCONFDIR ?= /etc
+XDG_ETC := $(SYSCONFDIR)/xdg/$(PROGRAM_NAME)
 DESTDIR ?=
 
-# XDG Base Directory paths for config files
-XDG_CONFIG_DIRS ?= /etc/xdg
-DEFAULT_CONFIG_DIR := $(XDG_CONFIG_DIRS)/$(PROGRAM_NAME)
+# System config directory - always /etc/xdg for packages (ignore XDG_CONFIG_DIRS)
+SYSTEM_CONFIG_DIR := $(SYSCONFDIR)/xdg/$(PROGRAM_NAME)
 USER_CONFIG_DIR := ~/.config/$(PROGRAM_NAME)
 
 # Installation commands
@@ -33,55 +30,30 @@ INSTALL_DATA := $(INSTALL) -m 644
 # Default target
 all: help
 
-# Installation target with file renaming
+# Installation target - standard packaging approach
 install: $(SCRIPT_SOURCE) $(CONFIG_SOURCE)
 	@echo "Installing $(PROGRAM_NAME)..."
 	
-	# Install the executable script (rename from tsj.sh to tsj)
+	# Install the executable script
 	$(INSTALL) -d $(DESTDIR)$(BINDIR)
 	$(INSTALL_PROGRAM) $(SCRIPT_SOURCE) $(DESTDIR)$(BINDIR)/$(PROGRAM_NAME)
 	
-	# Install default config (rename from tsj-default.json to tsj.json)
-	$(INSTALL) -d $(DESTDIR)$(DEFAULT_CONFIG_DIR)
-	$(INSTALL_DATA) $(CONFIG_SOURCE) $(DESTDIR)$(DEFAULT_CONFIG_DIR)/$(CONFIG_TARGET)
+	# Install default config to standard system location
+	$(INSTALL) -d $(DESTDIR)$(XDG_ETC)
+	$(INSTALL_DATA) $(CONFIG_SOURCE) $(DESTDIR)$(XDG_ETC)/$(CONFIG_TARGET)
 	
 	@echo "Installation complete!"
 	@echo "Binary installed as: $(BINDIR)/$(PROGRAM_NAME)"
-	@echo "Default config: $(DEFAULT_CONFIG_DIR)/$(CONFIG_TARGET)"
+	@echo "Default config: $(SYSTEM_CONFIG_DIR)/$(CONFIG_TARGET)"
 	@echo "Create user config at: $(USER_CONFIG_DIR)/$(CONFIG_TARGET) to override defaults"
 
-# Update target (preserves user configs, updates system defaults)
-update: uninstall-binary install-binary update-config
-	@echo "Update complete! User configs preserved."
-
-# Helper targets for granular operations
-install-binary: $(SCRIPT_SOURCE)
-	@echo "Installing binary..."
-	$(INSTALL) -d $(DESTDIR)$(BINDIR)
-	$(INSTALL_PROGRAM) $(SCRIPT_SOURCE) $(DESTDIR)$(BINDIR)/$(PROGRAM_NAME)
-
-update-config: $(CONFIG_SOURCE)
-	@echo "Updating system default config..."
-	$(INSTALL) -d $(DESTDIR)$(DEFAULT_CONFIG_DIR)
-	$(INSTALL_DATA) $(CONFIG_SOURCE) $(DESTDIR)$(DEFAULT_CONFIG_DIR)/$(CONFIG_TARGET)
-
-uninstall-binary:
-	@echo "Removing binary..."
-	rm -f $(DESTDIR)$(BINDIR)/$(PROGRAM_NAME)
-
-# Uninstall target
+# Standard uninstall
 uninstall:
 	@echo "Uninstalling $(PROGRAM_NAME)..."
-	
-	# Remove the binary
 	rm -f $(DESTDIR)$(BINDIR)/$(PROGRAM_NAME)
-	
-	# Remove system default config (preserve user configs)
-	rm -f $(DESTDIR)$(DEFAULT_CONFIG_DIR)/$(CONFIG_TARGET)
-	-rmdir $(DESTDIR)$(DEFAULT_CONFIG_DIR) 2>/dev/null || true
-	
-	@echo "Uninstall complete."
-	@echo "User configs at $(USER_CONFIG_DIR) preserved."
+	rm -f $(DESTDIR)$(SYSTEM_CONFIG_DIR)/$(CONFIG_TARGET)
+	-rmdir $(DESTDIR)$(SYSTEM_CONFIG_DIR) 2>/dev/null || true
+	@echo "Uninstall complete. User configs preserved."
 
 # Test installation
 test:
@@ -92,49 +64,22 @@ test:
 		echo "✗ $(PROGRAM_NAME) not found in PATH"; \
 		exit 1; \
 	fi
-	@if [ -f "$(DEFAULT_CONFIG_DIR)/$(CONFIG_TARGET)" ]; then \
-		echo "✓ Default config found at $(DEFAULT_CONFIG_DIR)/$(CONFIG_TARGET)"; \
+	@if [ -f "$(SYSTEM_CONFIG_DIR)/$(CONFIG_TARGET)" ]; then \
+		echo "✓ Default config found at $(SYSTEM_CONFIG_DIR)/$(CONFIG_TARGET)"; \
 	else \
 		echo "✗ Default config missing"; \
 		exit 1; \
 	fi
-	@echo "✓ Installation test passed"
 
-# Validation targets
-validate-source:
-	@echo "Validating source files..."
-	@if [ ! -f "$(SCRIPT_SOURCE)" ]; then \
-		echo "✗ Script source file missing: $(SCRIPT_SOURCE)"; \
-		exit 1; \
-	fi
-	@if [ ! -f "$(CONFIG_SOURCE)" ]; then \
-		echo "✗ Config source file missing: $(CONFIG_SOURCE)"; \
-		exit 1; \
-	fi
-	@echo "✓ Source files validated"
-
-# Clean target (for development)
-clean:
-	@echo "Nothing to clean (no build artifacts)"
-
-# Help target
 help:
 	@echo "$(PROGRAM_NAME) v$(VERSION) - tmux session manager"
 	@echo ""
-	@echo "Source files:"
-	@echo "  Script:        $(SCRIPT_SOURCE) -> $(PROGRAM_NAME)"
-	@echo "  Config:        $(CONFIG_SOURCE) -> $(CONFIG_TARGET)"
-	@echo ""
-	@echo "Available targets:"
-	@echo "  install        Install $(PROGRAM_NAME) system-wide"
-	@echo "  uninstall      Remove $(PROGRAM_NAME) (preserves user configs)"
-	@echo "  update         Update $(PROGRAM_NAME) (preserves user configs)"
-	@echo "  test           Test installation"
-	@echo "  validate-source Validate source files exist"
-	@echo "  clean          Clean build artifacts"
-	@echo "  help           Show this help"
-	@echo ""
 	@echo "Installation paths:"
 	@echo "  Binary:        $(BINDIR)/$(PROGRAM_NAME)"
-	@echo "  System config: $(DEFAULT_CONFIG_DIR)/$(CONFIG_TARGET)"
+	@echo "  System config: $(SYSTEM_CONFIG_DIR)/$(CONFIG_TARGET)"
 	@echo "  User config:   $(USER_CONFIG_DIR)/$(CONFIG_TARGET)"
+	@echo ""
+	@echo "Usage examples:"
+	@echo "  make install                    # Install to /usr/local"
+	@echo "  make install PREFIX=/usr       # Install to /usr (for packages)"
+	@echo "  make install DESTDIR=/tmp/pkg  # Staged install for packaging"
