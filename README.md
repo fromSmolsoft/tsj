@@ -11,50 +11,54 @@ tmux-session-json or tsj is a simple Bash script that automates tmux session cre
 - [x] Focus control: per-window focus_pane and global focus_win options
 - [x] Index support: respects your tmux base-index and pane-base-index
 - [x] Secure: uses jq here-strings and mapfile to avoid injection
-- [ ] Help & usage: --help/-h flags and input validation
-- [ ] Create default config in project (session) root
+- [x] Help & usage: --help/-h flags and input validation
+- [x] Create default config in project (session) root
+
+## Requirements
+
+(Should be present on most distributions by default.)
+
+- Bash
+- Tmux
+- jq (json command line processor)
 
 ## Installation
 
-```bash
-git clone https://example.com/your-repo/tmux-session-json.git
-cd tmux-session-json
-chmod +x tsj.sh
-```
-
-Ensure dependencies are installed:
-
-- tmux (surprisingly)
-- jq - json command line processor
+Call `sudo make install` from project root, where `MakeFile` resides.
+Optionally add `-n`to dry-run.
 
 ## Usage
 
 ```bash
-./tsj.sh [OPTIONS] [CONFIG_FILE]
+# Run from anywhere when installed
+tsj [OPTIONS] [CONFIG_FILE]
+```
+
+```bash
+# Run without Installation
+bash /path/to/your/tsj_bash/tsj.sh [OPTIONS] [CONFIG_FILE]
 ```
 
 ## Options:
 
-```
-    -h, --help
-    Show help message and exit
-```
+`--init` creates default config file in cwd. if `[CONFIG_FILE]` passed as arg, it's used as template.
+`-h`, `--help` Show help message and exit
 
 ## Arguments:
 
-```
-    CONFIG_FILE
-    Path to JSON configuration file (default: config.json)
-```
+`CONFIG_FILE` Path to JSON configuration file (defaults to XDG config locations)
 
 ## Examples:
 
 ```bash
-# 1. Run with default config.json
-./tsj.sh
+# 0. Initiate (create) config `tsj.json` in cwd
+tsj --init
+
+# 1. Create or attach to session defined in tsj.json in cwd
+tsj
 
 # 2. Specify a custom config file
-./tsj.sh ./tmux/project-config.json
+tsj ./tmux/project-config.json
 
 # 3. Display help
 ./tsj.sh --help
@@ -111,6 +115,9 @@ Example config.json:
 }
 ```
 
+Json options:
+
+```
     session.name: tmux session name
     session.focus_win (optional): window to select at the end
     window.name: window name
@@ -120,19 +127,4 @@ Example config.json:
     pane.split: "horizontal"/"vertical" for custom splits
     pane.size: percentage for split (e.g., "30%")
     pane.commands: array of commands to send to that pane
-
-Script Help
-
-The script supports --help/-h flags for usage information:
-
-```bash
-$ ./tsj.sh --help
 ```
-
-Usage: `tsj.sh [OPTIONS] [CONFIG_FILE]`
-
-Options:
-`-h, --help` Show this help message and exit
-
-Arguments:
-`CONFIG_FILE` JSON configuration (default: config.json)
