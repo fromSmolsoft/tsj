@@ -1,6 +1,6 @@
 # tmux-session-json
 
-tmux-session-json or tsj is a simple Bash script that automates tmux session creation based on an external JSON configuration. You can define session name, windows, pane splits, commands, and focus settings entirely in JSON—no more hard-coded tmux commands in your scripts.
+tmux-session-json or tsj is a  Bash script that automates tmux session creation based on an external JSON configuration. You can define session name, windows, pane splits, commands, and focus settings entirely in JSON—no more hard-coded tmux commands in your scripts.
 
 ## Features:
 
